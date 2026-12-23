@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using StatsdClient.Statistic;
 
@@ -7,6 +8,38 @@ namespace StatsdClient.Tests
     [TestFixture]
     public class MetricSerializerTests
     {
+        [Test]
+        public void ConcurrentSerializationsKeepNumericValuesSeparate()
+        {
+            var helper = new SerializerHelper(null, new OriginDetection(null, null));
+            var serializer = new MetricSerializer(helper, null);
+
+            void Check(double value, string expected)
+            {
+                var metric = new StatsMetric
+                {
+                    MetricType = MetricType.Histogram,
+                    StatName = "latency",
+                    SampleRate = 1,
+                    NumericValue = value,
+                };
+                var output = new SerializedMetric();
+                for (var i = 0; i < 50000; i++)
+                {
+                    serializer.SerializeTo(ref metric, output);
+                    var actual = output.ToString();
+                    if (actual != expected)
+                    {
+                        Assert.Fail($"Expected {expected}, got {actual}");
+                    }
+                }
+            }
+
+            Parallel.Invoke(
+                () => Check(12345678, "latency:12345678|h"),
+                () => Check(9.875, "latency:9.875|h"));
+        }
+
         // =-=-=-=- COUNTER -=-=-=-=
 
         [Test]

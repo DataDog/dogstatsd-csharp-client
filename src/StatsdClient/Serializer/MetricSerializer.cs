@@ -21,7 +21,6 @@ namespace StatsdClient
 
         private readonly SerializerHelper _serializerHelper;
         private readonly string _prefix;
-        private readonly char[] numericBuffer = new char[32];
 
         internal MetricSerializer(SerializerHelper serializerHelper, string prefix)
         {
@@ -66,13 +65,13 @@ namespace StatsdClient
             SerializerHelper.AppendIfNotNull(builder, "|card:", metricStats.Cardinality?.ToString().ToLowerInvariant());
         }
 
-        private void AppendDouble(StringBuilder builder, double v)
+        private static void AppendDouble(StringBuilder builder, double v)
         {
             var intValue = (int)v;
             var provider = CultureInfo.InvariantCulture;
 
 #if NETCOREAPP2_1_OR_GREATER
-            Span<char> span = numericBuffer;
+            Span<char> span = stackalloc char[32];
             bool tryFormatSuccess;
             int charsWritten;
 
@@ -88,7 +87,7 @@ namespace StatsdClient
 
             if (tryFormatSuccess)
             {
-                builder.Append(numericBuffer, 0, charsWritten);
+                builder.Append(span.Slice(0, charsWritten));
                 return;
             }
 #endif
