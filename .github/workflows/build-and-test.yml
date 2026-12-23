@@ -10,7 +10,8 @@ on:
 jobs:
     unit-tests:
         name: ${{ matrix.framework }} on ${{ matrix.os }}
-        runs-on: ${{ matrix.os }}
+        # .NET Core 2.1 and 3.x cannot load the ICU version on Ubuntu 26.04.
+        runs-on: ${{ matrix.os == 'ubuntu-latest' && startsWith(matrix.framework, 'netcoreapp') && 'ubuntu-24.04' || matrix.os }}
         permissions:
             actions: read
             contents: read
